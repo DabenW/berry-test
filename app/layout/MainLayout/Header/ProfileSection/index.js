@@ -55,7 +55,9 @@ const ProfileSection = () => {
      * */
     const anchorRef = useRef(null);
     const handleLogout = async () => {
-        console.log('Logout');
+        // 实现登出逻辑
+        // 可以添加登出 API 调用
+        // navigate('/pages/login');
     };
 
     const handleClose = (event) => {
