@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo, useCallback, memo } from 'react';
 
 // material-ui
 import { styled, useTheme } from '@mui/material/styles';
@@ -20,6 +20,7 @@ import FileCopyTwoToneIcon from '@mui/icons-material/FileCopyOutlined';
 import PictureAsPdfTwoToneIcon from '@mui/icons-material/PictureAsPdfOutlined';
 import ArchiveTwoToneIcon from '@mui/icons-material/ArchiveOutlined';
 
+// styled components with optimized theme access
 const CardWrapper = styled(MainCard)(({ theme }) => ({
     backgroundColor: theme.palette.secondary.dark,
     color: '#fff',
@@ -56,134 +57,176 @@ const CardWrapper = styled(MainCard)(({ theme }) => ({
     }
 }));
 
+// 菜单项配置 - 移到组件外部避免重复创建
+const MENU_ITEMS = [
+    { icon: GetAppTwoToneIcon, text: 'Import Card', action: 'import' },
+    { icon: FileCopyTwoToneIcon, text: 'Copy Data', action: 'copy' },
+    { icon: PictureAsPdfTwoToneIcon, text: 'Export', action: 'export' },
+    { icon: ArchiveTwoToneIcon, text: 'Archive File', action: 'archive' }
+];
+
 // ===========================|| DASHBOARD DEFAULT - EARNING CARD ||=========================== //
 
-const EarningCard = ({ isLoading }) => {
+const EarningCard = memo(({ 
+    isLoading = false, 
+    amount = '$500.00', 
+    title = 'Total Earning',
+    onMenuAction
+}) => {
     const theme = useTheme();
-
     const [anchorEl, setAnchorEl] = useState(null);
 
-    const handleClick = (event) => {
+    // 使用 useCallback 优化事件处理函数
+    const handleClick = useCallback((event) => {
         setAnchorEl(event.currentTarget);
-    };
+    }, []);
 
-    const handleClose = () => {
+    const handleClose = useCallback(() => {
         setAnchorEl(null);
-    };
+    }, []);
+
+    const handleMenuAction = useCallback((action) => {
+        handleClose();
+        onMenuAction?.(action);
+    }, [onMenuAction, handleClose]);
+
+    // 使用 useMemo 优化样式计算
+    const avatarStyles = useMemo(() => ({
+        earning: {
+            ...theme.typography.commonAvatar,
+            ...theme.typography.largeAvatar,
+            backgroundColor: theme.palette.secondary[800],
+            mt: 1
+        },
+        menu: {
+            ...theme.typography.commonAvatar,
+            ...theme.typography.mediumAvatar,
+            backgroundColor: theme.palette.secondary.dark,
+            color: theme.palette.secondary[200],
+            zIndex: 1
+        },
+        growth: {
+            cursor: 'pointer',
+            ...theme.typography.smallAvatar,
+            backgroundColor: theme.palette.secondary[200],
+            color: theme.palette.secondary.dark
+        }
+    }), [theme]);
+
+    const textStyles = useMemo(() => ({
+        amount: {
+            fontSize: '2.125rem', 
+            fontWeight: 500, 
+            mr: 1, 
+            mt: 1.75, 
+            mb: 0.75
+        },
+        title: {
+            fontSize: '1rem',
+            fontWeight: 500,
+            color: theme.palette.secondary[200]
+        }
+    }), [theme]);
+
+    // 渲染菜单项
+    const renderMenuItems = useMemo(() => (
+        MENU_ITEMS.map(({ icon: Icon, text, action }) => (
+            <MenuItem 
+                key={action} 
+                onClick={() => handleMenuAction(action)}
+                sx={{ minHeight: 48 }}
+            >
+                <Icon sx={{ mr: 1.75 }} />
+                {text}
+            </MenuItem>
+        ))
+    ), [handleMenuAction]);
+
+    // 骨架屏加载状态
+    if (isLoading) {
+        return <SkeletonEarningCard />;
+    }
 
     return (
-        <>
-            {isLoading ? (
-                <SkeletonEarningCard />
-            ) : (
-                <CardWrapper border={false} content={false}>
-                    <Box sx={{ p: 2.25 }}>
-                        <Grid container direction="column">
+        <CardWrapper border={false} content={false}>
+            <Box sx={{ p: 2.25 }}>
+                <Grid container direction="column">
+                    <Grid item>
+                        <Grid container justifyContent="space-between">
                             <Grid item>
-                                <Grid container justifyContent="space-between">
-                                    <Grid item>
-                                        <Avatar
-                                            variant="rounded"
-                                            sx={{
-                                                ...theme.typography.commonAvatar,
-                                                ...theme.typography.largeAvatar,
-                                                backgroundColor: theme.palette.secondary[800],
-                                                mt: 1
-                                            }}
-                                        >
-                                            <img src={EarningIcon} alt="Notification" />
-                                        </Avatar>
-                                    </Grid>
-                                    <Grid item>
-                                        <Avatar
-                                            variant="rounded"
-                                            sx={{
-                                                ...theme.typography.commonAvatar,
-                                                ...theme.typography.mediumAvatar,
-                                                backgroundColor: theme.palette.secondary.dark,
-                                                color: theme.palette.secondary[200],
-                                                zIndex: 1
-                                            }}
-                                            aria-controls="menu-earning-card"
-                                            aria-haspopup="true"
-                                            onClick={handleClick}
-                                        >
-                                            <MoreHorizIcon fontSize="inherit" />
-                                        </Avatar>
-                                        <Menu
-                                            id="menu-earning-card"
-                                            anchorEl={anchorEl}
-                                            keepMounted
-                                            open={Boolean(anchorEl)}
-                                            onClose={handleClose}
-                                            variant="selectedMenu"
-                                            anchorOrigin={{
-                                                vertical: 'bottom',
-                                                horizontal: 'right'
-                                            }}
-                                            transformOrigin={{
-                                                vertical: 'top',
-                                                horizontal: 'right'
-                                            }}
-                                        >
-                                            <MenuItem onClick={handleClose}>
-                                                <GetAppTwoToneIcon sx={{ mr: 1.75 }} /> Import Card
-                                            </MenuItem>
-                                            <MenuItem onClick={handleClose}>
-                                                <FileCopyTwoToneIcon sx={{ mr: 1.75 }} /> Copy Data
-                                            </MenuItem>
-                                            <MenuItem onClick={handleClose}>
-                                                <PictureAsPdfTwoToneIcon sx={{ mr: 1.75 }} /> Export
-                                            </MenuItem>
-                                            <MenuItem onClick={handleClose}>
-                                                <ArchiveTwoToneIcon sx={{ mr: 1.75 }} /> Archive File
-                                            </MenuItem>
-                                        </Menu>
-                                    </Grid>
-                                </Grid>
+                                <Avatar
+                                    variant="rounded"
+                                    sx={avatarStyles.earning}
+                                >
+                                    <img src={EarningIcon} alt="Earning" />
+                                </Avatar>
                             </Grid>
                             <Grid item>
-                                <Grid container alignItems="center">
-                                    <Grid item>
-                                        <Typography sx={{ fontSize: '2.125rem', fontWeight: 500, mr: 1, mt: 1.75, mb: 0.75 }}>
-                                            $500.00
-                                        </Typography>
-                                    </Grid>
-                                    <Grid item>
-                                        <Avatar
-                                            sx={{
-                                                cursor: 'pointer',
-                                                ...theme.typography.smallAvatar,
-                                                backgroundColor: theme.palette.secondary[200],
-                                                color: theme.palette.secondary.dark
-                                            }}
-                                        >
-                                            <ArrowUpwardIcon fontSize="inherit" sx={{ transform: 'rotate3d(1, 1, 1, 45deg)' }} />
-                                        </Avatar>
-                                    </Grid>
-                                </Grid>
-                            </Grid>
-                            <Grid item sx={{ mb: 1.25 }}>
-                                <Typography
-                                    sx={{
-                                        fontSize: '1rem',
-                                        fontWeight: 500,
-                                        color: theme.palette.secondary[200]
+                                <Avatar
+                                    variant="rounded"
+                                    sx={avatarStyles.menu}
+                                    aria-controls="menu-earning-card"
+                                    aria-haspopup="true"
+                                    onClick={handleClick}
+                                >
+                                    <MoreHorizIcon fontSize="inherit" />
+                                </Avatar>
+                                <Menu
+                                    id="menu-earning-card"
+                                    anchorEl={anchorEl}
+                                    keepMounted
+                                    open={Boolean(anchorEl)}
+                                    onClose={handleClose}
+                                    variant="selectedMenu"
+                                    anchorOrigin={{
+                                        vertical: 'bottom',
+                                        horizontal: 'right'
+                                    }}
+                                    transformOrigin={{
+                                        vertical: 'top',
+                                        horizontal: 'right'
                                     }}
                                 >
-                                    Total Earning
-                                </Typography>
+                                    {renderMenuItems}
+                                </Menu>
                             </Grid>
                         </Grid>
-                    </Box>
-                </CardWrapper>
-            )}
-        </>
+                    </Grid>
+                    <Grid item>
+                        <Grid container alignItems="center">
+                            <Grid item>
+                                <Typography sx={textStyles.amount}>
+                                    {amount}
+                                </Typography>
+                            </Grid>
+                            <Grid item>
+                                <Avatar sx={avatarStyles.growth}>
+                                    <ArrowUpwardIcon 
+                                        fontSize="inherit" 
+                                        sx={{ transform: 'rotate3d(1, 1, 1, 45deg)' }} 
+                                    />
+                                </Avatar>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+                    <Grid item sx={{ mb: 1.25 }}>
+                        <Typography sx={textStyles.title}>
+                            {title}
+                        </Typography>
+                    </Grid>
+                </Grid>
+            </Box>
+        </CardWrapper>
     );
-};
+});
 
 EarningCard.propTypes = {
-    isLoading: PropTypes.bool
+    isLoading: PropTypes.bool,
+    amount: PropTypes.string,
+    title: PropTypes.string,
+    onMenuAction: PropTypes.func
 };
+
+EarningCard.displayName = 'EarningCard';
 
 export default EarningCard;
